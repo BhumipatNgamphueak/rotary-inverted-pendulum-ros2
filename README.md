@@ -1,6 +1,6 @@
 # Rotary Inverted Pendulum: Energy Swing-Up and LQR Balance in ROS 2
 
-Swings a hanging pendulum up and balances it, in Gazebo simulation. A motor turns a horizontal arm, and the pendulum at its end has no motor of its own (a Furuta-type pendulum).
+A controller that swings a hanging pendulum up and balances it, in Gazebo simulation. A motor turns the horizontal arm. The pendulum at its end has no motor of its own (a Furuta-type pendulum).
 
 | Swing-up and balance in Gazebo | The mechanism |
 |:---:|:---:|
@@ -8,18 +8,16 @@ Swings a hanging pendulum up and balances it, in Gazebo simulation. A motor turn
 
 *One recording from the final course presentation (FRA 502, FIBO, KMUTT, 2025), played at 2× speed. The controller passes the top several times before it catches the pendulum and holds it upright.*
 
-## At a glance
+**Jump to:** [Method](#method) · [Structure](#structure) · [Run it](#run-it) · [References](#references)
 
-| | |
-|---|---|
-| **Problem** | One motor has to control two joints. Balancing needs a linear controller near the top, but getting there from hanging needs a nonlinear one. |
-| **Scope** | One pendulum, one controller node at 100 Hz, simulation only. |
-| **Method** | Add energy to the pendulum until it nears the top, then switch to LQR state feedback once it is within 0.2 rad and slow enough. If it falls more than 0.7 rad from the top, swing up again. |
-| **What is here** | The robot model, the simulation setup and the controller with its tuned gains. |
-| **Result** | Swing-up took 15.5, 4.3 and 10.2 s in three simulated trials (mean 10.0 s). |
-| **Limit** | Three trials are too few to say how reliable the swing-up is, and the time varied widely. The times come from the final course presentation, and the gains used in those trials were not recorded. This repository has no logged measurements of balance error or disturbance rejection. The disturbance test is built in but set to zero torque by default. |
+## In short
 
-## System architecture
+- **Problem:** one motor has to control two joints. Balancing needs a linear controller near the top, but getting there from hanging needs a nonlinear one.
+- **Method:** add energy until the pendulum nears the top, then switch to LQR. If it falls too far, swing up again.
+- **Result:** swing-up took 15.5, 4.3 and 10.2 s in three simulated trials (mean 10.0 s).
+- **Limits:** simulation only, and three trials are too few to say how reliable the swing-up is. Balance error and disturbance rejection were not logged.
+
+## Method
 
 ```mermaid
 flowchart LR
@@ -38,7 +36,7 @@ flowchart LR
     SW -.->|"/controller_mode"| T["Terminal"]
 ```
 
-## How the controller works
+The controller switches between two modes:
 
 ```mermaid
 stateDiagram-v2
@@ -47,6 +45,9 @@ stateDiagram-v2
     SwingUp --> Stabilize: within 0.2 rad of the top and slower than 2 rad/s, for 0.05 s
     Stabilize --> SwingUp: more than 0.7 rad from the top
 ```
+
+<details>
+<summary><b>Equations and gains</b></summary>
 
 θ is the arm angle and α the pendulum angle, with α = 0 hanging and α = π upright.
 
@@ -73,6 +74,15 @@ tau = -K @ x_error                  # limited to 5 Nm
 
 The controller uses the values written in [`single_pendulum_swingup_controller.py`](src/single_inverted_pendulum/scripts/single_pendulum_swingup_controller.py). It does not read `config/single_pendulum_swingup_params.yaml`, whose values differ slightly, so editing that file has no effect.
 
+</details>
+
+<details>
+<summary><b>What was not measured</b></summary>
+
+The swing-up times come from the final course presentation, and the gains used in those trials were not recorded. This repository has no logged measurements of balance error or disturbance rejection. The disturbance test is built in but set to zero torque by default.
+
+</details>
+
 ## Structure
 
 | Package | What it holds |
@@ -81,11 +91,16 @@ The controller uses the values written in [`single_pendulum_swingup_controller.p
 | [`single_inverted_pendulum_description`](src/single_inverted_pendulum_description) | Robot model (URDF/xacro), meshes and the ros2_control interface |
 | [`single_inverted_pendulum_simulation`](src/single_inverted_pendulum_simulation) | Gazebo world, launch file and effort controller setup |
 
+<details>
+<summary><b>ROS 2 topics</b></summary>
+
 | Topic | Type | Direction |
 |---|---|---|
 | `/joint_states` | `sensor_msgs/JointState` | Gazebo to controller: arm and pendulum angles and velocities |
 | `/effort_controller/commands` | `std_msgs/Float64MultiArray` | Controller to Gazebo: arm torque (the pendulum's entry stays at 0) |
 | `/controller_mode` | `std_msgs/String` | Controller to terminal: the current mode |
+
+</details>
 
 ## Run it
 
