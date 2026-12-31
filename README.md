@@ -16,7 +16,8 @@ Swings a hanging pendulum up and balances it, in Gazebo simulation. A motor turn
 | **Scope** | One pendulum, one controller node at 100 Hz, simulation only. |
 | **Method** | Add energy to the pendulum until it nears the top, then switch to LQR state feedback once it is within 0.2 rad and slow enough. If it falls more than 0.7 rad from the top, swing up again. |
 | **What is here** | The robot model, the simulation setup and the controller with its tuned gains. |
-| **Limit** | This repository has no logged measurements of balance error or disturbance rejection. The disturbance test is built in but set to zero torque by default. |
+| **Result** | Swing-up took 15.5, 4.3 and 10.2 s in three simulated trials (mean 10.0 s). |
+| **Limit** | Three trials are too few to say how reliable the swing-up is, and the time varied widely. The times come from the final course presentation, and the gains used in those trials were not recorded. This repository has no logged measurements of balance error or disturbance rejection. The disturbance test is built in but set to zero torque by default. |
 
 ## How the controller works
 
@@ -72,8 +73,8 @@ The controller uses the values written in [`single_pendulum_swingup_controller.p
 Needs Ubuntu 22.04, ROS 2 Humble and Gazebo Fortress.
 
 ```bash
-git clone https://github.com/BhumipatNgamphueak/single_inverted_pendulum.git rotary-inverted-pendulum
-cd rotary-inverted-pendulum
+git clone https://github.com/BhumipatNgamphueak/rotary-inverted-pendulum-ros2.git
+cd rotary-inverted-pendulum-ros2
 rosdep install --from-paths src --ignore-src -r -y
 colcon build
 source install/setup.bash
