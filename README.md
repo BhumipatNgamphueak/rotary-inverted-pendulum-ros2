@@ -19,6 +19,25 @@ Swings a hanging pendulum up and balances it, in Gazebo simulation. A motor turn
 | **Result** | Swing-up took 15.5, 4.3 and 10.2 s in three simulated trials (mean 10.0 s). |
 | **Limit** | Three trials are too few to say how reliable the swing-up is, and the time varied widely. The times come from the final course presentation, and the gains used in those trials were not recorded. This repository has no logged measurements of balance error or disturbance rejection. The disturbance test is built in but set to zero torque by default. |
 
+## System architecture
+
+```mermaid
+flowchart LR
+    subgraph GZ["Gazebo, ros2_control"]
+        M["Arm motor and<br/>free pendulum"]
+    end
+    subgraph CN["Controller node, 100 Hz"]
+        direction LR
+        S["Angles, velocities<br/>and energy"] --> SW{"Near the top<br/>and slow?"}
+        SW -->|"no"| EN["Energy swing-up<br/>up to 10 Nm"]
+        SW -->|"yes"| LQ["LQR state feedback<br/>up to 5 Nm"]
+    end
+    M -->|"/joint_states"| S
+    EN -->|"/effort_controller/commands"| M
+    LQ -->|"/effort_controller/commands"| M
+    SW -.->|"/controller_mode"| T["Terminal"]
+```
+
 ## How the controller works
 
 ```mermaid
@@ -122,4 +141,7 @@ source install/setup.bash
 
 ## References
 
-- K. J. Åström, K. Furuta. "Swinging Up a Pendulum by Energy Control." Automatica, 2000. The idea behind the swing-up controller.
+1. K. J. Åström, K. Furuta. [Swinging Up a Pendulum by Energy Control](https://doi.org/10.1016/S0005-1098(99)00140-5). Automatica 36(2), 2000. The idea behind the swing-up controller.
+2. K. Furuta, M. Yamakita, S. Kobayashi. [Swing-up Control of Inverted Pendulum Using Pseudo-State Feedback](https://cir.nii.ac.jp/crid/1572824501094252160). 1992. Early work on this type of rotary pendulum.
+
+**Software:** [ROS 2 Humble](https://docs.ros.org/en/humble/), [Gazebo](https://gazebosim.org) and [ros2_control](https://control.ros.org).
